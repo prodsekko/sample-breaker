@@ -36,6 +36,7 @@ public:
 
     // --- Sample-Breaker (message thread) ---
     sb::SeparationSettings settings;
+    int editorWidth = 1000;            // remembered window size
 
     void separate (const juce::File& file);
     void reprocessCurrent();

@@ -90,12 +90,41 @@ namespace
     }
 }
 
+void OrtRuntime::retain()
+{
+    const juce::ScopedLock sl (lock);
+    ++users;
+}
+
+void OrtRuntime::release()
+{
+    const juce::ScopedLock sl (lock);
+    if (--users <= 0)
+    {
+        users = 0;
+        if (ortEnv != nullptr && ortApi != nullptr)
+        {
+            ortApi->ReleaseEnv (ortEnv);
+            ortEnv = nullptr;
+        }
+    }
+}
+
 bool OrtRuntime::ensureLoaded (juce::String& error)
 {
     const juce::ScopedLock sl (lock);
 
     if (attempted)
     {
+        if (loaded && ortEnv == nullptr)
+        {
+            juce::String err;
+            if (! check (ortApi->CreateEnv (ORT_LOGGING_LEVEL_WARNING, "SampleBreaker", &ortEnv), err))
+            {
+                error = "Error iniciando ONNX Runtime: " + err;
+                return false;
+            }
+        }
         error = loadError;
         return loaded;
     }

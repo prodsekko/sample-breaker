@@ -1,15 +1,25 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "Engine/OrtRuntime.h"
 
 SampleBreakerProcessor::SampleBreakerProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true))
 {
+    sb::OrtRuntime::get().retain();
     refreshHistory();
 }
 
 SampleBreakerProcessor::~SampleBreakerProcessor()
 {
     job.cancel();
+    // Free the song (big buffers) and then ONNX Runtime while the host is still in a normal state.
+    {
+        const juce::SpinLock::ScopedLockType sl (songLock);
+        audioSong.reset();
+    }
+    song.reset();
+    retired.reset();
+    sb::OrtRuntime::get().release();
 }
 
 bool SampleBreakerProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -195,6 +205,7 @@ void SampleBreakerProcessor::getStateInformation (juce::MemoryBlock& destData)
     juce::ValueTree state ("SampleBreaker");
     state.setProperty ("quality", settings.quality == sb::Quality::high ? 1 : 0, nullptr);
     state.setProperty ("stems", settings.numStems, nullptr);
+    state.setProperty ("width", editorWidth, nullptr);
     if (song != nullptr)
         state.setProperty ("song", song->entry.id, nullptr);
     juce::MemoryOutputStream out (destData, false);
@@ -208,6 +219,7 @@ void SampleBreakerProcessor::setStateInformation (const void* data, int sizeInBy
         return;
     settings.quality = (int) state.getProperty ("quality", 0) == 1 ? sb::Quality::high : sb::Quality::fast;
     settings.numStems = (int) state.getProperty ("stems", 2) == 4 ? 4 : 2;
+    editorWidth = (int) state.getProperty ("width", 1000);
 
     // Re-open the song that was loaded when the project was saved.
     const auto id = state.getProperty ("song").toString();

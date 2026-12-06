@@ -9,7 +9,7 @@ namespace
     const juce::String middot   = juce::String::fromUTF8 (" · ");
 
     constexpr int padL = 44, padR = 44;
-    constexpr int contentRight = SampleBreakerEditor::width - padR;   // 956
+    constexpr int contentRight = MainView::width - padR;   // 956
     constexpr int labelCol = 170;
     constexpr int waveLeft = padL + labelCol;                         // 214
     constexpr int waveRight = contentRight - 64 - 1 - 22;             // 869
@@ -21,8 +21,8 @@ namespace
     }
 }
 
-SampleBreakerEditor::SampleBreakerEditor (SampleBreakerProcessor& p)
-    : AudioProcessorEditor (&p), proc (p),
+MainView::MainView (SampleBreakerProcessor& p)
+    : proc (p),
       halfLink   (juce::String::fromUTF8 ("½"), Theme::get().sans (12.0f), 1.0f),
       doubleLink (juce::String::fromUTF8 ("×2"), Theme::get().sans (12.0f), 1.0f),
       openLink   ("ABRIR", Theme::get().sans (11.0f), 3.0f, TextLink::UnderlineMode::always),
@@ -134,7 +134,7 @@ SampleBreakerEditor::SampleBreakerEditor (SampleBreakerProcessor& p)
     startTimerHz (60);
 }
 
-SampleBreakerEditor::~SampleBreakerEditor()
+MainView::~MainView()
 {
     stopTimer();
 }
@@ -142,7 +142,7 @@ SampleBreakerEditor::~SampleBreakerEditor()
 // ---------------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------------
-void SampleBreakerEditor::resized()
+void MainView::resized()
 {
     const int optW = juce::jmax (qualityOption.idealWidth(), stemsOption.idealWidth());
     qualityOption.setBounds (contentRight - optW, 102, optW, 22);
@@ -164,13 +164,13 @@ void SampleBreakerEditor::resized()
 // ---------------------------------------------------------------------------
 // Painting
 // ---------------------------------------------------------------------------
-float SampleBreakerEditor::revealAlpha (double now, double start, double dur) const
+float MainView::revealAlpha (double now, double start, double dur) const
 {
     const float t = juce::jlimit (0.0f, 1.0f, (float) ((now - (openTime + start)) / dur));
     return 1.0f - std::pow (1.0f - t, 3.0f);
 }
 
-void SampleBreakerEditor::paint (juce::Graphics& g)
+void MainView::paint (juce::Graphics& g)
 {
     const auto& th = Theme::get();
     const double now = nowSeconds();
@@ -184,7 +184,7 @@ void SampleBreakerEditor::paint (juce::Graphics& g)
     paintStatus (g, now);
 }
 
-void SampleBreakerEditor::paintHeader (juce::Graphics& g, double now)
+void MainView::paintHeader (juce::Graphics& g, double now)
 {
     const auto& th = Theme::get();
     const auto font = th.serifLight (40.0f);
@@ -239,7 +239,7 @@ void SampleBreakerEditor::paintHeader (juce::Graphics& g, double now)
     }
 }
 
-void SampleBreakerEditor::paintBpm (juce::Graphics& g, double now)
+void MainView::paintBpm (juce::Graphics& g, double now)
 {
     const auto& th = Theme::get();
     const float a = revealAlpha (now, 1.0);
@@ -281,7 +281,7 @@ void SampleBreakerEditor::paintBpm (juce::Graphics& g, double now)
     g.fillRect (juce::Rectangle<float> ((float) halfLink.getRight() + 1.5f + slide, 122.0f, 1.0f, 16.0f));
 }
 
-void SampleBreakerEditor::paintRuler (juce::Graphics& g, double now)
+void MainView::paintRuler (juce::Graphics& g, double now)
 {
     const auto& th = Theme::get();
     const float a = revealAlpha (now, 1.3, 0.8);
@@ -313,7 +313,7 @@ void SampleBreakerEditor::paintRuler (juce::Graphics& g, double now)
     }
 }
 
-void SampleBreakerEditor::paintBottom (juce::Graphics& g, double now)
+void MainView::paintBottom (juce::Graphics& g, double now)
 {
     const auto& th = Theme::get();
     const float a = revealAlpha (now, 1.8);
@@ -354,7 +354,7 @@ void SampleBreakerEditor::paintBottom (juce::Graphics& g, double now)
     }
 }
 
-void SampleBreakerEditor::paintStatus (juce::Graphics& g, double now)
+void MainView::paintStatus (juce::Graphics& g, double now)
 {
     const auto& th = Theme::get();
     const float a = revealAlpha (now, 2.0);
@@ -399,7 +399,7 @@ void SampleBreakerEditor::paintStatus (juce::Graphics& g, double now)
     }
 }
 
-void SampleBreakerEditor::layoutBpmLinks()
+void MainView::layoutBpmLinks()
 {
     const auto& th = Theme::get();
     const auto big = th.serifLight (40.0f);
@@ -413,7 +413,7 @@ void SampleBreakerEditor::layoutBpmLinks()
     doubleLink.setBounds (lx + 30, 116, 28, 28);
 }
 
-void SampleBreakerEditor::applyEntrance (double now)
+void MainView::applyEntrance (double now)
 {
     const float bpmA = revealAlpha (now, 1.0);
     halfLink.setAlpha (bpmA);
@@ -430,7 +430,7 @@ void SampleBreakerEditor::applyEntrance (double now)
 // ---------------------------------------------------------------------------
 // Timer: animations + job polling
 // ---------------------------------------------------------------------------
-void SampleBreakerEditor::timerCallback()
+void MainView::timerCallback()
 {
     const double now = nowSeconds();
     auto& job = proc.getJob();
@@ -553,7 +553,7 @@ void SampleBreakerEditor::timerCallback()
 // ---------------------------------------------------------------------------
 // Song / rows
 // ---------------------------------------------------------------------------
-void SampleBreakerEditor::onSongInstalled()
+void MainView::onSongInstalled()
 {
     const bool newSong = proc.getSong() != shownSong;
     shownSong = proc.getSong();
@@ -594,7 +594,7 @@ void SampleBreakerEditor::onSongInstalled()
     repaint();
 }
 
-int SampleBreakerEditor::stemIndexForRow (int row) const
+int MainView::stemIndexForRow (int row) const
 {
     if (shownSong == nullptr) return -1;
     const int n = (int) shownSong->stems.size();
@@ -606,7 +606,7 @@ int SampleBreakerEditor::stemIndexForRow (int row) const
     return -1;
 }
 
-void SampleBreakerEditor::showSongInRows (bool animateReveal, double baseDelay)
+void MainView::showSongInRows (bool animateReveal, double baseDelay)
 {
     int order = 0;
     for (int r = 0; r < 4; ++r)
@@ -627,14 +627,14 @@ void SampleBreakerEditor::showSongInRows (bool animateReveal, double baseDelay)
     }
 }
 
-void SampleBreakerEditor::hideWaves()
+void MainView::hideWaves()
 {
     proc.setPlaying (false);
     for (auto& r : tracks.rows)
         r.wave.hide();
 }
 
-void SampleBreakerEditor::updateDimming()
+void MainView::updateDimming()
 {
     const int soloIdx = proc.getSolo();
     for (int r = 0; r < 4; ++r)
@@ -648,7 +648,7 @@ void SampleBreakerEditor::updateDimming()
     }
 }
 
-void SampleBreakerEditor::updateReprocessHint()
+void MainView::updateReprocessHint()
 {
     if (shownSong == nullptr || proc.getJob().getState() == sb::SeparationJob::State::running)
     {
@@ -679,7 +679,7 @@ void SampleBreakerEditor::updateReprocessHint()
     repaint (statusArea());
 }
 
-void SampleBreakerEditor::updateHistoryItems()
+void MainView::updateHistoryItems()
 {
     proc.refreshHistory();
     historyShown.clear();
@@ -704,7 +704,7 @@ void SampleBreakerEditor::updateHistoryItems()
 // ---------------------------------------------------------------------------
 // Files
 // ---------------------------------------------------------------------------
-void SampleBreakerEditor::openFileChooser()
+void MainView::openFileChooser()
 {
     chooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Elige una canción"),
                                                    juce::File::getSpecialLocation (juce::File::userMusicDirectory),
@@ -718,13 +718,13 @@ void SampleBreakerEditor::openFileChooser()
                           });
 }
 
-void SampleBreakerEditor::startSeparation (const juce::File& file)
+void MainView::startSeparation (const juce::File& file)
 {
     hideWaves();
     proc.separate (file);
 }
 
-bool SampleBreakerEditor::isInterestedInFileDrag (const juce::StringArray& files)
+bool MainView::isInterestedInFileDrag (const juce::StringArray& files)
 {
     for (auto& f : files)
     {
@@ -741,7 +741,7 @@ bool SampleBreakerEditor::isInterestedInFileDrag (const juce::StringArray& files
     return false;
 }
 
-void SampleBreakerEditor::filesDropped (const juce::StringArray& files, int, int)
+void MainView::filesDropped (const juce::StringArray& files, int, int)
 {
     dragHover = false;
     for (auto& f : files)
@@ -756,7 +756,7 @@ void SampleBreakerEditor::filesDropped (const juce::StringArray& files, int, int
     repaint();
 }
 
-void SampleBreakerEditor::dragStemOut (int row)
+void MainView::dragStemOut (int row)
 {
     const int idx = stemIndexForRow (row);
     if (idx < 0 || shownSong == nullptr)
@@ -769,4 +769,52 @@ void SampleBreakerEditor::dragStemOut (int row)
         return;
     }
     juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, this);
+}
+
+// ---------------------------------------------------------------------------
+// Editor window (scaling + resize corner)
+// ---------------------------------------------------------------------------
+SampleBreakerEditor::SampleBreakerEditor (SampleBreakerProcessor& p)
+    : AudioProcessorEditor (&p), proc (p), view (p)
+{
+    setOpaque (true);
+    setLookAndFeel (&lookAndFeel);
+    addAndMakeVisible (view);
+
+    // Resizable like Analog Lab: drag the bottom-right corner, aspect ratio locked.
+    setResizable (true, true);
+    setResizeLimits (minWidth, juce::roundToInt (minWidth * (double) MainView::height / MainView::width),
+                     maxWidth, juce::roundToInt (maxWidth * (double) MainView::height / MainView::width));
+    if (auto* c = getConstrainer())
+        c->setFixedAspectRatio ((double) MainView::width / (double) MainView::height);
+
+    const int w = juce::jlimit (minWidth, maxWidth, proc.editorWidth);
+    setSize (w, juce::roundToInt (w * (double) MainView::height / MainView::width));
+}
+
+SampleBreakerEditor::~SampleBreakerEditor()
+{
+    setLookAndFeel (nullptr);
+}
+
+void SampleBreakerEditor::resized()
+{
+    const float scale = (float) getWidth() / (float) MainView::width;
+    view.setTransform ({});
+    view.setBounds (0, 0, MainView::width, MainView::height);
+    view.setTransform (juce::AffineTransform::scale (scale));
+    proc.editorWidth = getWidth();
+}
+
+void SampleBreakerEditor::LookAndFeel::drawCornerResizer (juce::Graphics& g, int w, int h, bool isMouseOver, bool isMouseDragging)
+{
+    // Three thin diagonal lines, in the plugin's white.
+    const float alpha = isMouseDragging ? 0.95f : (isMouseOver ? 0.8f : 0.45f);
+    g.setColour (juce::Colours::white.withAlpha (alpha));
+    const float s = (float) juce::jmin (w, h);
+    for (int i = 1; i <= 3; ++i)
+    {
+        const float d = s * 0.28f * (float) i;
+        g.drawLine ((float) w - d, (float) h - 2.0f, (float) w - 2.0f, (float) h - d, 1.0f);
+    }
 }

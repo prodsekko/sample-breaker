@@ -4,10 +4,16 @@
 
 namespace sb::ui
 {
-/** Colours, fonts and the painted background of the minimal design. */
+/** Colours, fonts and the painted background of the minimal design.
+
+    Lifetime: owned through juce::SharedResourcePointer<Theme> by each editor, so it is
+    destroyed when the last editor closes - never during DLL unload, where releasing
+    fonts (DirectWrite) under the loader lock can freeze the host. */
 struct Theme
 {
-    static const Theme& get();
+    Theme();
+    ~Theme();
+    static const Theme& get();   // only valid while an editor exists
 
     // Colours
     juce::Colour white   { 0xffffffff };
@@ -33,7 +39,6 @@ struct Theme
     juce::Image backgroundFor (juce::Rectangle<int> size, float scale) const;
 
 private:
-    Theme();
     juce::Typeface::Ptr tfSerifLight, tfSerif, tfSerifItalic, tfSerifLightItalic, tfSans, tfSansLight;
     juce::Image painting;
     mutable juce::Image cachedBackground;

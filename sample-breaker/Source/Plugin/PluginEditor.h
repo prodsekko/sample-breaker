@@ -4,14 +4,15 @@
 #include "UI/TrackRow.h"
 
 /** The minimal "boats" design: title, BPM/key, options, four stem rows, drop zone,
-    history and status bar, with the entrance and transition animations. */
-class SampleBreakerEditor : public juce::AudioProcessorEditor,
-                            public juce::FileDragAndDropTarget,
-                            private juce::Timer
+    history and status bar, with the entrance and transition animations.
+    Always laid out at 1000 x 584; the editor scales it. */
+class MainView : public juce::Component,
+                 public juce::FileDragAndDropTarget,
+                 private juce::Timer
 {
 public:
-    explicit SampleBreakerEditor (SampleBreakerProcessor&);
-    ~SampleBreakerEditor() override;
+    explicit MainView (SampleBreakerProcessor&);
+    ~MainView() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -80,6 +81,32 @@ private:
     juce::String statusText;
     float progress = 0;
     sb::ui::Tween progressShown;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainView)
+};
+
+/** Plugin window: holds the theme, scales MainView and offers a corner to resize it. */
+class SampleBreakerEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit SampleBreakerEditor (SampleBreakerProcessor&);
+    ~SampleBreakerEditor() override;
+
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff0a1628)); }
+    void resized() override;
+
+    static constexpr int minWidth = 600, maxWidth = 1700;
+
+private:
+    struct LookAndFeel : juce::LookAndFeel_V4
+    {
+        void drawCornerResizer (juce::Graphics&, int w, int h, bool isMouseOver, bool isMouseDragging) override;
+    };
+
+    SampleBreakerProcessor& proc;
+    juce::SharedResourcePointer<sb::ui::Theme> theme;   // must be created before the view
+    LookAndFeel lookAndFeel;
+    MainView view;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SampleBreakerEditor)
 };

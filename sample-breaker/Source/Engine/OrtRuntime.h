@@ -17,8 +17,13 @@ class OrtRuntime
 public:
     static OrtRuntime& get();
 
-    /** Loads the library (once). Returns false and fills error on failure. */
+    /** Loads the library (once) and creates the environment if needed. */
     bool ensureLoaded (juce::String& error);
+
+    /** Each plugin instance holds a reference; when the last one goes away the ORT
+        environment is released in a normal context (not at DLL unload / host exit). */
+    void retain();
+    void release();
 
     const OrtApi* api() const noexcept   { return ortApi; }
     OrtEnv* env() const noexcept         { return ortEnv; }
@@ -36,6 +41,7 @@ private:
     OrtRuntime() = default;
 
     juce::CriticalSection lock;
+    int users = 0;
     bool attempted = false, loaded = false;
     juce::String loadError;
     void* libHandle = nullptr;

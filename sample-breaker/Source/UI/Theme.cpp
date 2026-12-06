@@ -8,8 +8,11 @@ static juce::Typeface::Ptr loadTypeface (const char* data, int size)
     return juce::Typeface::createSystemTypefaceFor (data, (size_t) size);
 }
 
+static Theme* currentTheme = nullptr;
+
 Theme::Theme()
 {
+    currentTheme = this;
     tfSerifLight       = loadTypeface (SBAssets::CormorantGaramondLight_ttf, SBAssets::CormorantGaramondLight_ttfSize);
     tfSerif            = loadTypeface (SBAssets::CormorantGaramondRegular_ttf, SBAssets::CormorantGaramondRegular_ttfSize);
     tfSerifItalic      = loadTypeface (SBAssets::CormorantGaramondItalic_ttf, SBAssets::CormorantGaramondItalic_ttfSize);
@@ -19,10 +22,16 @@ Theme::Theme()
     painting = juce::ImageCache::getFromMemory (SBAssets::background_jpg, SBAssets::background_jpgSize);
 }
 
+Theme::~Theme()
+{
+    if (currentTheme == this)
+        currentTheme = nullptr;
+}
+
 const Theme& Theme::get()
 {
-    static Theme theme;
-    return theme;
+    jassert (currentTheme != nullptr);   // hold a SharedResourcePointer<Theme> first
+    return *currentTheme;
 }
 
 static juce::Font makeFont (const juce::Typeface::Ptr& tf, float size)
